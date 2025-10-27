@@ -792,10 +792,15 @@ gnc_main_window_restore_window (GncMainWindow *window, GncMainWindowSaveData *da
         data->page_num = i;
         gboolean page_added = gnc_main_window_restore_page (window, data);
 
-        added_page_offsets = g_slist_append (added_page_offsets, GINT_TO_POINTER(offset));
-
         if (!page_added) // if page not added, increase offset to compensate
+        {
             offset ++;
+            added_page_offsets = g_slist_append (added_page_offsets, 
+                                                 GINT_TO_POINTER(-1));
+        }
+        else
+            added_page_offsets = g_slist_append (added_page_offsets,
+                                                 GINT_TO_POINTER(offset));
 
         /* give the page a chance to display */
         while (gtk_events_pending ())
@@ -824,18 +829,31 @@ gnc_main_window_restore_window (GncMainWindow *window, GncMainWindowSaveData *da
         /* Dump any list that might exist */
         g_list_free(priv->usage_order);
         priv->usage_order = nullptr;
-        /* Now rebuild the list from the key file. */
+
+        gint default_page_position = -1;
+
+        /* Now rebuild the list from the key file, skipping pages not added */
         for (i = 0; i < length; i++)
         {
-            gint offset = GPOINTER_TO_INT(g_slist_nth_data (added_page_offsets, order[i] - 1));
-            gpointer page = g_list_nth_data (priv->installed_pages, order[i] - 1 - offset);
+            gint zero_based_page_number = order[i] - 1;
+
+            gint offset = GPOINTER_TO_INT(g_slist_nth_data (added_page_offsets, 
+                                                            zero_based_page_number));
+
+            if (offset == -1)
+                continue;
+
+            gpointer page = g_list_nth_data (priv->installed_pages,
+                                             zero_based_page_number - offset);
+
+            if (default_page_position == -1)
+                default_page_position = zero_based_page_number - offset;
+
             if (page)
-            {
-                priv->usage_order = g_list_append(priv->usage_order, page);
-            }
+                priv->usage_order = g_list_append (priv->usage_order, page);
         }
         gtk_notebook_set_current_page (GTK_NOTEBOOK(priv->notebook),
-                                       order[0] - 1 - offset);
+                                       default_page_position);
 
         g_signal_emit_by_name (window, "page_changed",
                                g_list_nth_data (priv->usage_order, 0));
@@ -5333,19 +5351,19 @@ gnc_main_window_cmd_help_about (GSimpleAction *simple,
                                       ? gnc_quote_source_fq_version ()
                                       : "-");
     GtkDialog *dialog = GTK_DIALOG (gtk_about_dialog_new ());
-    g_object_set (G_OBJECT (dialog),
-                  "authors", authors,
-                  "documenters", documenters,
-                  "comments", _("Accounting for personal and small business finance."),
-                  "copyright", copyright,
-                  "license", license,
-                  "logo", logo,
-                  "name", "GnuCash",
-                  /* Translators: the following string will be shown in Help->About->Credits
-                     Enter your name or that of your team and an email contact for feedback.
-                     The string can have multiple rows, so you can also add a list of
-                     contributors. */
-                  "translator-credits", _("translator-credits"),
+    g_object_set(G_OBJECT(dialog), "authors", authors, "documenters",
+                 documenters, "comments",
+                 _("Accounting for personal and small business finance."),
+                 "copyright", copyright, "license", license, "logo", logo,
+                 "name", "GnuCash",
+                 /* Translators: the following string will be shown in
+                  * Help->About->Credits It's intended to be generated
+                  * automatically before each release so there's
+                  * usually no need to modify it, but if you do be
+                  * sure to include a newline (\\n) after each credit
+                  * so that it displays one per line.
+                  */
+                  "translator-credits", _("translator-credits\n"),
                   "version", version,
                   "website", PACKAGE_URL,
                   "website-label", _("Visit the GnuCash website."),

@@ -9,18 +9,18 @@
 # Jaime Marquínez Ferrándiz <weblate@jregistros.fastmail.net>, 2021.
 # Guille <willelopz+weblate@gmail.com>, 2021.
 # Guille Lopez <willelopz@gmail.com>, 2021.
-# Francisco Serrador <fserrador@gmail.com>, 2021, 2022, 2023.
+# Francisco Serrador <fserrador@gmail.com>, 2021, 2022, 2023, 2025.
 # Cow <javier.fserrador@gmail.com>, 2022.
 # Pablo Fernandez <pfernandez@theansweris27.com>, 2022.
 # gallegonovato <fran-carro@hotmail.es>, 2023, 2024.
 msgid ""
 msgstr ""
 "Project-Id-Version: GnuCash 5.6\n"
-"Report-Msgid-Bugs-To: https://bugs.gnucash.org/enter_bug."
-"cgi?product=GnuCash&component=Translations\n"
+"Report-Msgid-Bugs-To: https://bugs.gnucash.org/"
+"enter_bug.cgi?product=GnuCash&component=Translations\n"
 "POT-Creation-Date: 2024-06-22 06:24+0200\n"
-"PO-Revision-Date: 2024-07-04 13:09+0000\n"
-"Last-Translator: gallegonovato <fran-carro@hotmail.es>\n"
+"PO-Revision-Date: 2025-06-24 20:02+0000\n"
+"Last-Translator: Francisco Serrador <fserrador@gmail.com>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/gnucash/glossary/"
 "es/>\n"
 "Language: es\n"
@@ -28,7 +28,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.7-dev\n"
+"X-Generator: Weblate 5.13-dev\n"
 
 #. "English Definition (Dear translators: This file will never be visible to normal users! It should only serve as a tool for translators. E.g. matching terms from this file are displayed in Weblate's Translation pages of other GnuCash components like the program.)"
 msgid "Term"
@@ -152,7 +152,7 @@ msgstr "depositar"
 
 #. "When people can automatically deduct money straight from your account. The reverse of Direct Deposit."
 msgid "action: direct debit"
-msgstr "débito directo"
+msgstr "adeudo por domiciliación"
 
 #. "transaction is a distribution (???)"
 msgid "action: dist"
@@ -176,15 +176,15 @@ msgstr "préstamo"
 
 #. "see: payment 1."
 msgid "action: payment"
-msgstr "liquidar"
+msgstr "ingreso"
 
 #. "Point of sale"
 msgid "action: POS"
-msgstr "PdV"
+msgstr "TPV"
 
 #. "-"
 msgid "action: rebate"
-msgstr "descuento"
+msgstr "reembolso"
 
 #. "-"
 msgid "action: sell"
@@ -288,7 +288,7 @@ msgstr "distinguir MAYÚS/minús"
 
 #. "Money in coins or notes"
 msgid "cash"
-msgstr "metálico"
+msgstr "efectivo"
 
 #. "(esp. US) (= cheque) A special printed form on which one writes an order to a bank to pay a sum of money from one's account to another person"
 msgid "check"
@@ -304,7 +304,7 @@ msgstr "cerrar"
 
 #. "An article that is bought and sold. The most general term of what an account keeps track of, e.g. a currency or a stock."
 msgid "commodity"
-msgstr "mercancía, materia prima"
+msgstr "producto, mercancía, materia prima"
 
 #. "e.g. NASDAQ"
 msgid "commodity listing"
@@ -824,7 +824,7 @@ msgstr "transacción"
 
 #. "A transaction whose amount has actually been moved. The word comes from checks: a check is issued, but several steps have to be done until the amount is actually retrieved from the bank account, which is the point in time where that transaction (check) gets cleared."
 msgid "transaction state: cleared"
-msgstr "purgado"
+msgstr "retirado"
 
 #. "-"
 msgid "transaction state: frozen"
@@ -836,7 +836,7 @@ msgstr "conciliado"
 
 #. "A transaction that is void i.e. not valid (anymore)."
 msgid "transaction state: voided"
-msgstr "estado de la transacción: anulada"
+msgstr "anulada"
 
 #. "1. The action of transferring sth. 2. see: credit transfer"
 msgid "transfer (noun)"

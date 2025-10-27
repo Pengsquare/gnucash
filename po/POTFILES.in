@@ -619,7 +619,8 @@ libgnucash/core-utils/gnc-glib-utils.c
 libgnucash/core-utils/gnc-locale-utils.c
 libgnucash/core-utils/gnc-locale-utils.cpp
 libgnucash/core-utils/gnc-path.c
-libgnucash/core-utils/gnc-prefs.c
+libgnucash/core-utils/gnc-prefs.cpp
+libgnucash/core-utils/gnc-unicode.cpp
 libgnucash/core-utils/gnc-version.c
 libgnucash/engine/Account.cpp
 libgnucash/engine/cap-gains.cpp

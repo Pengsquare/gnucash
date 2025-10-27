@@ -767,7 +767,7 @@ gnc_plugin_page_account_tree_destroy_widget (GncPluginPage *plugin_page)
     gnc_prefs_remove_cb_by_func(GNC_PREFS_GROUP_ACCT_SUMMARY, GNC_PREF_END_PERIOD,
                                 (gpointer)accounting_period_changed_cb, page);
 
-// Save account filter state information to account section
+    // Save account filter state information to account section
     gnc_tree_view_account_save_filter (GNC_TREE_VIEW_ACCOUNT(priv->tree_view), &priv->fd,
        gnc_state_get_current(), gnc_tree_view_get_state_section (GNC_TREE_VIEW(priv->tree_view)));
 
@@ -792,6 +792,7 @@ gnc_plugin_page_account_tree_destroy_widget (GncPluginPage *plugin_page)
         priv->component_id = 0;
     }
 
+    priv->tree_view = NULL;
     LEAVE("widget destroyed");
 }
 
@@ -1314,6 +1315,7 @@ commodity_mismatch_dialog (const Account* account, GtkWindow* parent)
     response = gtk_dialog_run (GTK_DIALOG (error_dialog));
     gtk_widget_destroy (error_dialog);
     g_free (message);
+    g_free (account_name);
     return response;
 }
 
@@ -1529,6 +1531,7 @@ gnc_plugin_page_account_tree_cmd_delete_account (GSimpleAction *simple,
         g_list_free(list);
         return;
     }
+    g_list_free (list);
 
     window = gnc_plugin_page_get_window(GNC_PLUGIN_PAGE(page));
     acct_name = gnc_account_get_full_name(account);
@@ -1542,6 +1545,7 @@ gnc_plugin_page_account_tree_cmd_delete_account (GSimpleAction *simple,
         g_free(acct_name);
         return;
     }
+    g_free (acct_name);
 
     // If no transaction or children just delete it.
     if (xaccAccountGetSplits (account).empty() && gnc_account_n_children (account) == 0)
@@ -1694,10 +1698,21 @@ do_delete_account (Account* account, Account* saa, Account* sta, Account* ta)
                                        (AccountCb)xaccAccountMoveAllSplits,
                                        sta);
     }
+    else
+    {
+        gnc_account_foreach_descendant (account,
+                                        [](auto acc, [[maybe_unused]] auto data)
+                                        { xaccAccountDestroyAllTransactions(acc); },
+                                        nullptr);
+    }
     if (ta)
     {
         /* Move the splits of the account to be deleted. */
         xaccAccountMoveAllSplits (account, ta);
+    }
+    else
+    {
+        xaccAccountDestroyAllTransactions (account);
     }
     xaccAccountCommitEdit (account);
 

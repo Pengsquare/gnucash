@@ -91,6 +91,14 @@
 #include "qofbookslots.h"
 #include "gnc-gtk-utils.h"
 
+/* gschema: org.gnucash.GnuCash.general.register.JumpMultipleSplits */
+typedef enum : gint
+{
+    JUMP_DEFAULT = 0, /* Do nothing */
+    JUMP_LARGEST_VALUE_FIRST_SPLIT = 1,
+    JUMP_SMALLEST_VALUE_FIRST_SPLIT = 2,
+} GncPrefJumpMultSplits;
+
 /* This static indicates the debugging module that this .o belongs to.  */
 static QofLogModule log_module = GNC_MOD_GUI;
 
@@ -162,8 +170,10 @@ void gnc_plugin_page_register_filter_end_cb (GtkWidget* radio,
                                              GncPluginPageRegister* page);
 void gnc_plugin_page_register_filter_response_cb (GtkDialog* dialog,
                                                   gint response, GncPluginPageRegister* plugin_page);
-void gnc_plugin_page_register_filter_status_all_cb (GtkButton* button,
-                                                    GncPluginPageRegister* plugin_page);
+void gnc_plugin_page_register_filter_status_select_all_cb (GtkButton* button,
+                                                           GncPluginPageRegister* plugin_page);
+void gnc_plugin_page_register_filter_status_clear_all_cb (GtkButton* button,
+                                                          GncPluginPageRegister* plugin_page);
 void gnc_plugin_page_register_filter_status_one_cb (GtkToggleButton* button,
                                                     GncPluginPageRegister* page);
 void gnc_plugin_page_register_filter_save_cb (GtkToggleButton* button,
@@ -2766,8 +2776,8 @@ gnc_plugin_page_register_filter_status_one_cb (GtkToggleButton* button,
  *  associated with this filter dialog.
  */
 void
-gnc_plugin_page_register_filter_status_all_cb (GtkButton* button,
-                                               GncPluginPageRegister* page)
+gnc_plugin_page_register_filter_status_select_all_cb (GtkButton* button,
+                                                      GncPluginPageRegister* page)
 {
     GncPluginPageRegisterPrivate* priv;
     GtkWidget* widget;
@@ -2792,6 +2802,48 @@ gnc_plugin_page_register_filter_status_all_cb (GtkButton* button,
     /* Set the requested status */
     priv = GNC_PLUGIN_PAGE_REGISTER_GET_PRIVATE (page);
     priv->fd.cleared_match = CLEARED_ALL;
+    gnc_ppr_update_status_query (page);
+    LEAVE (" ");
+}
+
+
+
+/** This function is called whenever the "clear all" status button is
+ *  clicked.  It updates all of the checkbox widgets, then updates the
+ *  query on the register.
+ *
+ *  @param button The button that was clicked.
+ *
+ *  @param page A pointer to the GncPluginPageRegister that is
+ *  associated with this filter dialog.
+ */
+void
+gnc_plugin_page_register_filter_status_clear_all_cb (GtkButton* button,
+                                                     GncPluginPageRegister* page)
+{
+    GncPluginPageRegisterPrivate* priv;
+    GtkWidget* widget;
+    gint i;
+
+    g_return_if_fail (GTK_IS_BUTTON (button));
+    g_return_if_fail (GNC_IS_PLUGIN_PAGE_REGISTER (page));
+
+    ENTER ("(button %p, page %p)", button, page);
+
+    /* Turn off all the check menu items */
+    for (i = 0; status_actions[i].action_name; i++)
+    {
+        widget = status_actions[i].widget;
+        g_signal_handlers_block_by_func (widget,
+                                         (gpointer)gnc_plugin_page_register_filter_status_one_cb, page);
+        gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (widget), FALSE);
+        g_signal_handlers_unblock_by_func (widget,
+                                           (gpointer)gnc_plugin_page_register_filter_status_one_cb, page);
+    }
+
+    /* Set the requested status */
+    priv = GNC_PLUGIN_PAGE_REGISTER_GET_PRIVATE (page);
+    priv->fd.cleared_match = CLEARED_NONE;
     gnc_ppr_update_status_query (page);
     LEAVE (" ");
 }
@@ -2845,7 +2897,7 @@ get_filter_times (GncPluginPageRegister* page)
     else
     {
         if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (
-                                              priv->fd.start_date_today)))
+                                              priv->fd.end_date_today)))
         {
             priv->fd.end_time = gnc_time64_get_today_end();
         }
@@ -3602,6 +3654,17 @@ gnc_plugin_page_register_cmd_cut (GSimpleAction *simple,
 
     ENTER ("(action %p, page %p)", simple, page);
     priv = GNC_PLUGIN_PAGE_REGISTER_GET_PRIVATE (page);
+
+    GtkWidget *widget = gtk_window_get_focus(GTK_WINDOW (priv->gsr->window));
+    const char *name = gtk_widget_get_name(widget);
+    if (strcmp(name, "GnucashSheet") != 0)
+    {
+        gtk_editable_cut_clipboard( GTK_EDITABLE(widget));
+        LEAVE("Not cut from GnucashSheet");
+
+        return;
+    }
+
     gnucash_register_cut_clipboard (priv->gsr->reg);
     LEAVE ("");
 }
@@ -3619,6 +3682,17 @@ gnc_plugin_page_register_cmd_copy (GSimpleAction *simple,
 
     ENTER ("(action %p, page %p)", simple, page);
     priv = GNC_PLUGIN_PAGE_REGISTER_GET_PRIVATE (page);
+
+    GtkWidget *widget = gtk_window_get_focus(GTK_WINDOW (priv->gsr->window));
+    const char *name = gtk_widget_get_name(widget);
+    if (strcmp(name, "GnucashSheet") != 0)
+    {
+        gtk_editable_copy_clipboard( GTK_EDITABLE(widget));
+        LEAVE("Not copied from GnucashSheet");
+
+        return;
+    }
+
     gnucash_register_copy_clipboard (priv->gsr->reg);
     LEAVE ("");
 }
@@ -3636,6 +3710,17 @@ gnc_plugin_page_register_cmd_paste (GSimpleAction *simple,
 
     ENTER ("(action %p, page %p)", simple, page);
     priv = GNC_PLUGIN_PAGE_REGISTER_GET_PRIVATE (page);
+
+    GtkWidget *widget = gtk_window_get_focus(GTK_WINDOW (priv->gsr->window));
+    const char *name = gtk_widget_get_name(widget);
+    if (strcmp(name, "GnucashSheet") != 0)
+    {
+        gtk_editable_paste_clipboard( GTK_EDITABLE(widget));
+        LEAVE("Not pasted to GnucashSheet");
+
+        return;
+    }
+
     gnucash_register_paste_clipboard (priv->gsr->reg);
     LEAVE ("");
 }
@@ -4810,6 +4895,115 @@ gnc_plugin_page_register_cmd_exchange_rate (GSimpleAction *simple,
     LEAVE (" ");
 }
 
+static Split*
+jump_multiple_splits_by_single_account (Account *account, Split *split)
+{
+    Transaction *trans;
+    SplitList *splits;
+    Account *other_account = NULL;
+    Split *other_split = NULL;
+
+    trans = xaccSplitGetParent(split);
+    if (!trans)
+        return NULL;
+
+    for (splits = xaccTransGetSplitList(trans); splits; splits = splits->next)
+    {
+        Split *s = (Split*)splits->data;
+        Account *a = xaccSplitGetAccount(s);
+
+        if (!xaccTransStillHasSplit(trans, s))
+            continue;
+
+        if (a == account)
+            continue;
+
+        if (other_split)
+        {
+            if (other_account != a)
+                return NULL;
+
+            continue;
+        }
+
+        other_account = a;
+        other_split = s;
+    }
+
+    // Jump to the same account so that the right warning is triggered
+    if (!other_split)
+        other_split = split;
+
+    return other_split;
+}
+
+static Split*
+jump_multiple_splits_by_value (Account *account, Split *split, gboolean largest)
+{
+    Transaction *trans;
+    SplitList *splits;
+    Split *other_split = NULL;
+    gnc_numeric best;
+    int cmp = largest ? 1 : -1;
+
+    trans = xaccSplitGetParent(split);
+    if (!trans)
+        return NULL;
+
+    for (splits = xaccTransGetSplitList(trans); splits; splits = splits->next)
+    {
+        Split *s = (Split*)splits->data;
+        gnc_numeric value;
+
+        if (!xaccTransStillHasSplit(trans, s))
+            continue;
+
+        if (xaccSplitGetAccount(s) == account)
+            continue;
+
+        value = gnc_numeric_abs(xaccSplitGetValue(s));
+        if (gnc_numeric_check(value))
+            continue;
+
+        /* For splits with the same value as the best, the first split
+         * encountered is used.
+         */
+        if (other_split && gnc_numeric_compare(value, best) != cmp)
+            continue;
+
+        best = value;
+        other_split = s;
+    }
+
+    // Jump to the same account so that the right warning is triggered
+    if (!other_split)
+        other_split = split;
+
+    return other_split;
+}
+
+static Split*
+jump_multiple_splits (Account* account, Split *split)
+{
+    GncPrefJumpMultSplits mode = (GncPrefJumpMultSplits)gnc_prefs_get_enum(GNC_PREFS_GROUP_GENERAL_REGISTER, GNC_PREF_JUMP_MULT_SPLITS);
+
+    switch (mode)
+    {
+    case JUMP_LARGEST_VALUE_FIRST_SPLIT:
+        return jump_multiple_splits_by_value (account, split, TRUE);
+
+    case JUMP_SMALLEST_VALUE_FIRST_SPLIT:
+        return jump_multiple_splits_by_value (account, split, FALSE);
+
+    case JUMP_DEFAULT:
+    default:
+        break;
+    }
+
+    // If there's only one other account, use that one
+    return jump_multiple_splits_by_single_account (account, split);
+}
+
 static void
 gnc_plugin_page_register_cmd_jump (GSimpleAction *simple,
                                    GVariant      *paramter,
@@ -4824,6 +5018,8 @@ gnc_plugin_page_register_cmd_jump (GSimpleAction *simple,
     Account* account;
     Account* leader;
     Split* split;
+    Split* other_split;
+    gboolean multiple_splits;
 
     ENTER ("(action %p, page %p)", simple, page);
 
@@ -4852,15 +5048,61 @@ gnc_plugin_page_register_cmd_jump (GSimpleAction *simple,
         return;
     }
 
+    other_split = xaccSplitGetOtherSplit (split);
+    multiple_splits = other_split == NULL;
+
     leader = gnc_ledger_display_leader (priv->ledger);
     if (account == leader)
     {
-        split = xaccSplitGetOtherSplit (split);
-        if (split == NULL)
+        CursorClass cursor_class = gnc_split_register_get_current_cursor_class (reg);
+        if (cursor_class == CURSOR_CLASS_SPLIT)
         {
+            /* If you've selected the transaction itself, we jump to the "other"
+             * account corresponding to the anchoring split.
+             *
+             * If you've selected the split for another account, we jump to that
+             * split's account (account != leader, so this block is never
+             * reached).
+             *
+             * If you've selected a split for this account, for consistency with
+             * selecting the split of another account we should do nothing.
+             * You're already on the account for the split you selected. Jumping
+             * to the "other" account now would make the "multiple split"
+             * options confusing.
+             *
+             * We could jump to a different anchoring split but that'll be very
+             * subtle and only cause problems because it'll have to save any
+             * modifications to the current register.
+             */
+            LEAVE ("split for this account");
+            return;
+        }
+
+        if (multiple_splits)
+        {
+            other_split = jump_multiple_splits (account, split);
+        }
+        if (other_split == NULL)
+        {
+            GtkWidget *dialog = gtk_message_dialog_new (GTK_WINDOW(window),
+                                             (GtkDialogFlags)(GTK_DIALOG_MODAL
+                                                | GTK_DIALOG_DESTROY_WITH_PARENT),
+                                             GTK_MESSAGE_ERROR,
+                                             GTK_BUTTONS_NONE,
+                                             "%s",
+                                             _("Unable to jump to other account"));
+
+            gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG(dialog),
+                    "%s", _("This transaction involves more than one other account. Select a specific split to jump to that account."));
+            gtk_dialog_add_button (GTK_DIALOG(dialog), _("_OK"), GTK_RESPONSE_OK);
+            gnc_dialog_run (GTK_DIALOG(dialog), GNC_PREF_WARN_REG_TRANS_JUMP_MULTIPLE_SPLITS);
+            gtk_widget_destroy (dialog);
+
             LEAVE ("no split (2)");
             return;
         }
+
+        split = other_split;
 
         account = xaccSplitGetAccount (split);
         if (account == NULL)
@@ -4871,6 +5113,20 @@ gnc_plugin_page_register_cmd_jump (GSimpleAction *simple,
 
         if (account == leader)
         {
+            GtkWidget *dialog = gtk_message_dialog_new (GTK_WINDOW(window),
+                                             (GtkDialogFlags)(GTK_DIALOG_MODAL
+                                                | GTK_DIALOG_DESTROY_WITH_PARENT),
+                                             GTK_MESSAGE_ERROR,
+                                             GTK_BUTTONS_NONE,
+                                             "%s",
+                                             _("Unable to jump to other account"));
+
+            gtk_message_dialog_format_secondary_text (GTK_MESSAGE_DIALOG(dialog),
+                    "%s", _("This transaction only involves the current account so there is no other account to jump to."));
+            gtk_dialog_add_button (GTK_DIALOG(dialog), _("_OK"), GTK_RESPONSE_OK);
+            gnc_dialog_run (GTK_DIALOG(dialog), GNC_PREF_WARN_REG_TRANS_JUMP_SINGLE_ACCOUNT);
+            gtk_widget_destroy (dialog);
+
             LEAVE ("register open for account");
             return;
         }
@@ -4886,11 +5142,30 @@ gnc_plugin_page_register_cmd_jump (GSimpleAction *simple,
     gnc_main_window_open_page (GNC_MAIN_WINDOW (window), new_page);
     gsr = gnc_plugin_page_register_get_gsr (new_page);
 
+    SplitRegister *new_page_reg = gnc_ledger_display_get_split_register (gsr->ledger);
+    gboolean jump_twice = FALSE;
+
+    /* Selecting the split (instead of just the transaction to open the "other"
+     * account) requires jumping a second time after expanding the transaction,
+     * in the basic and auto ledger modes.
+     */
+    if (new_page_reg->style != REG_STYLE_JOURNAL)
+        jump_twice = TRUE;
+
     /* Test for visibility of split */
     if (gnc_split_reg_clear_filter_for_split (gsr, split))
         gnc_plugin_page_register_clear_current_filter (GNC_PLUGIN_PAGE(new_page));
 
     gnc_split_reg_jump_to_split (gsr, split);
+
+    if (multiple_splits && jump_twice)
+    {
+        /* Expand the transaction for the basic and auto ledger to identify the
+         * split in this register, but only if there are more than two splits.
+         */
+        gnc_split_register_expand_current_trans (new_page_reg, TRUE);
+        gnc_split_reg_jump_to_split (gsr, split);
+    }
     LEAVE (" ");
 }
 
